@@ -10,8 +10,6 @@ use core_foundation::string::CFStringRef;
 use core_foundation::uuid::CFUUIDRef;
 use core_graphics::base::CGError;
 use core_graphics::display::{CGDirectDisplayID, CGDisplayConfigRef};
-use objc2::ffi::NSInteger;
-use objc2::runtime::AnyObject;
 
 pub type CGDisplayFadeInterval = f32;
 pub type CGDisplayReservationInterval = f32;
@@ -117,13 +115,15 @@ extern "C" {
     pub fn CGDisplayModeRetain(mode: CGDisplayModeRef);
     pub fn CGDisplayModeRelease(mode: CGDisplayModeRef);
 
-    // Wildly used private APIs; Apple uses them for their Terminal.app.
-    pub fn CGSMainConnectionID() -> *mut AnyObject;
-    pub fn CGSSetWindowBackgroundBlurRadius(
-        connection_id: *mut AnyObject,
-        window_id: NSInteger,
-        radius: i64,
-    ) -> i32;
+    // The private CGSMainConnectionID / CGSSetWindowBackgroundBlurRadius pair
+    // that used to live here is gone. Apple's App Store review rejects any
+    // binary that so much as REFERENCES a non-public symbol, and the reference
+    // is emitted by the mere existence of the declaration -- an app that never
+    // calls set_blur still ships the import and still gets rejected.
+    //
+    // Upstream removed them the same way in PR #4607 (merged 2026-07-17),
+    // replacing the call with the public NSVisualEffectView. That patch is
+    // against the restructured winit-appkit crate and does not apply to 0.30.
 }
 
 mod core_video {

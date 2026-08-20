@@ -887,18 +887,20 @@ impl WindowDelegate {
         self.window().setBackgroundColor(Some(&color));
     }
 
-    pub fn set_blur(&self, blur: bool) {
-        // NOTE: in general we want to specify the blur radius, but the choice of 80
-        // should be a reasonable default.
-        let radius = if blur { 80 } else { 0 };
-        let window_number = unsafe { self.window().windowNumber() };
-        unsafe {
-            ffi::CGSSetWindowBackgroundBlurRadius(
-                ffi::CGSMainConnectionID(),
-                window_number,
-                radius,
-            );
-        }
+    pub fn set_blur(&self, _blur: bool) {
+        // NO-OP on this branch. Background blur was implemented with the
+        // private CGSSetWindowBackgroundBlurRadius, and referencing a
+        // non-public symbol is by itself grounds for App Store rejection --
+        // the import is emitted whether or not anything ever calls this.
+        //
+        // Upstream's fix (PR #4607) reimplements this over the public
+        // NSVisualEffectView, which is the right answer and is what 0.31 will
+        // ship. It rewrites winit-appkit and cannot be backported to 0.30
+        // without dragging in that restructure, so this branch removes the
+        // capability rather than faking it: a window simply does not blur.
+        //
+        // The signature is unchanged so bevy_winit and every other 0.30
+        // consumer still compiles against it.
     }
 
     pub fn set_visible(&self, visible: bool) {
