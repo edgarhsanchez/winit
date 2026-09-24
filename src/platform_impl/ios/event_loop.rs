@@ -33,7 +33,7 @@ use crate::window::{CustomCursor, CustomCursorSource, Theme};
 
 use super::app_state::{send_occluded_event_for_all_windows, AppState, EventWrapper};
 use super::notification_center::create_observer;
-use super::{app_state, monitor, MonitorHandle};
+use super::{app_state, monitor, scene, MonitorHandle};
 
 #[derive(Debug)]
 pub struct ActiveEventLoop {
@@ -150,6 +150,7 @@ pub struct EventLoop<T: 'static> {
     _did_enter_background_observer: Retained<NSObject>,
     _will_terminate_observer: Retained<NSObject>,
     _did_receive_memory_warning_observer: Retained<NSObject>,
+    _scene_will_connect_observer: Retained<NSObject>,
 }
 
 #[derive(Default, Debug, Copy, Clone, PartialEq, Eq, Hash)]
@@ -255,6 +256,17 @@ impl<T: 'static> EventLoop<T> {
             },
         );
 
+        let _scene_will_connect_observer = create_observer(
+            &center,
+            // `scene:willConnectToSession:options:`
+            unsafe { scene::UISceneWillConnectNotification },
+            move |notification| {
+                if let Some(scene) = unsafe { notification.object() } {
+                    scene::scene_will_connect(mtm, &scene);
+                }
+            },
+        );
+
         Ok(EventLoop {
             mtm,
             sender,
@@ -267,6 +279,7 @@ impl<T: 'static> EventLoop<T> {
             _did_enter_background_observer,
             _will_terminate_observer,
             _did_receive_memory_warning_observer,
+            _scene_will_connect_observer,
         })
     }
 
